@@ -33,8 +33,13 @@ Góc có thể là `null` khi không thấy người/keypoint: UI phải hiện 
 
 ## Giai đoạn
 1. **Nền tảng (xong):** tách template/static, mock server, kiểm tra khớp codebase.
-2. **Thiết kế (cần tài liệu "kho design.md"):** lấy màu, font, khoảng cách, kiểu thẻ từ tài liệu đó thành biến CSS (`static/css/tokens.css`).
-3. **Dựng UI trên PC:** i18n (`static/js/i18n.js`, từ điển vi/en), tách `app.js` thành module nhỏ, thêm biểu đồ, trạng thái stale/mất kết nối. Kiểm tra với `mock_server.py` ở mọi trạng thái (`?mock=...`) và trình duyệt điện thoại.
+2. **Thiết kế (xong):** phong cách **Supabase** từ "Kho DESIGN.md" → `static/css/tokens.css` (sáng + tối).
+   Xanh #3ecf8e dùng thưa, luôn chữ đen; nút bo 6px; tiêu đề weight 500. Màu trạng thái đã kiểm tương phản WCAG.
+3. **Dựng UI trên PC (xong):** `templates/index.html`, `static/css/style.css`, `static/js/i18n.js` (vi/en),
+   `static/js/posture-chart.js` (canvas tự vẽ, không CDN vì Pi có thể không có internet), `static/js/app.js`.
+   Đã thử với `mock_server.py`: GOOD/SLOUCH/HEAD_DOWN, `?mock=STALE`, `?mock=OFFLINE`, sáng/tối, VI/EN,
+   desktop 1280px và điện thoại 375px (không cuộn ngang), âm thanh nhắc sau 5 s.
+   Còn lại: liên kết tới dashboard ThingsBoard (chưa chốt link/iframe).
 4. **ThingsBoard:** dashboard đã dựng; còn chốt cách hiển thị trong web UI (liên kết hoặc iframe dashboard công khai).
 5. **Tích hợp trên Pi:** kiểm tra độ trễ MJPEG, số liệu thật, đặt `TB_CAMERA_URL` (`http://<ip-pi>:5000/video_feed`), chỉnh UI theo độ phân giải thật.
 

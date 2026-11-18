@@ -4,9 +4,11 @@ Chạy:  pip install flask && python mock_server.py   ->  http://localhost:5000
 Dùng chung templates/ + static/ với web.py nên UI thấy ở đây = UI chạy thật trên Pi.
 
 Chọn trạng thái giả lập:  /?mock=GOOD | SLOUCH | LEAN | HEAD_DOWN | NO_PERSON | UNKNOWN
+                          | STALE (timestamp đứng yên) | OFFLINE (/api/status trả 503)
 hoặc mặc định tự xoay vòng mỗi 8 giây.
 """
 import math
+import os
 import time
 
 from flask import Flask, Response, jsonify, render_template, request, send_from_directory
@@ -35,13 +37,19 @@ def _current_status() -> str:
 @app.get("/")
 def index():
     forced = request.args.get("mock", "").upper()
-    _forced["status"] = forced if forced in set(CYCLE) else None
+    _forced["status"] = forced if forced in set(CYCLE) | {"STALE", "OFFLINE"} else None
     return render_template("index.html")
+
+
+_STALE_TS = time.time()
 
 
 @app.get("/api/status")
 def api_status():
-    status = _current_status()
+    if _forced["status"] == "OFFLINE":           # giả lập mất kết nối
+        return {"error": "offline (mock)"}, 503
+    stale = _forced["status"] == "STALE"         # giả lập luồng nhận diện bị kẹt
+    status = CYCLE[int((time.monotonic() - _t0) // 8) % len(CYCLE)] if stale else _current_status()
     elapsed = (time.monotonic() - _t0) % 8
     seen = status not in ("NO_PERSON",)
     esh, neck, trunk = ANGLES.get(status, (None, None, None))
@@ -56,7 +64,7 @@ def api_status():
         "bad_seconds": round(elapsed, 1) if status in BAD else 0.0,
         "fps": 14.2, "inference_ms": 61.0,
         "led": {"green": status == "GOOD", "red": status in BAD},
-        "timestamp": time.time(),
+        "timestamp": _STALE_TS if stale else time.time(),
     })
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -89,5 +97,6 @@ def healthz():
 
 
 if __name__ == "__main__":
-    print("Mock UI: http://localhost:5000  (thêm ?mock=SLOUCH để ép trạng thái)")
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    # ASCII: console Windows (cp1258) không in được tiếng Việt có dấu khi chạy nền
+    print("Mock UI: http://localhost:5000  (add ?mock=SLOUCH|STALE|OFFLINE to force a state)")
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)), debug=True)

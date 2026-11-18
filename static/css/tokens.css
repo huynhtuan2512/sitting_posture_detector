@@ -1,0 +1,90 @@
+/* Design tokens — phong cách Supabase (Kho DESIGN.md, design system của nhóm).
+   Giá trị gốc lấy từ token `supabase-*`; phần dưới "semantic" là cách UI dùng chúng.
+   Độ tương phản đã kiểm (WCAG): chữ chính 17.9:1, chữ phụ sáng #707070 4.95:1,
+   chữ phụ tối #9a9a9a 6.06:1, chữ đen trên xanh 8.98:1, chữ đen trên đỏ 4.68:1.
+   Quy tắc thương hiệu: xanh #3ecf8e chỉ dùng thưa (nút chính, trạng thái tốt) và luôn đi với chữ đen;
+   nút bo 6px, không dạng pill; tiêu đề weight 500. */
+:root {
+  /* --- giá trị gốc (supabase-*) --- */
+  --sb-primary: #3ecf8e;
+  --sb-ink: #171717;
+  --sb-ink-mute: #707070;
+  --sb-ink-mute-2: #9a9a9a;
+  --sb-canvas: #ffffff;
+  --sb-canvas-soft: #fafafa;
+  --sb-canvas-night: #1c1c1c;
+  --sb-canvas-night-soft: #202020;
+  --sb-hairline: #dfdfdf;
+  --sb-hairline-cool: #ededed;
+  --sb-hairline-strong: #c7c7c7;
+  --sb-tomato: #ff2201;
+  --sb-yellow: #ffdb13;
+  --sb-indigo: #054cff;
+  --sb-pink: #c7007e;
+
+  /* --- thang chung --- */
+  --radius-sm: 6px;   /* nút, ô nhập */
+  --radius-lg: 12px;  /* thẻ (giả định 12px: token radius-12 của hệ thống) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px;
+  --font: "Circular", "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, .06), 0 4px 12px rgba(0, 0, 0, .05);
+
+  /* --- semantic: giao diện sáng --- */
+  --bg: var(--sb-canvas-soft);
+  --surface: var(--sb-canvas);
+  --surface-2: var(--sb-hairline-cool);
+  --text: var(--sb-ink);
+  --text-muted: var(--sb-ink-mute);
+  --border: var(--sb-hairline);
+  --border-strong: var(--sb-hairline-strong);
+  --good-bg: var(--sb-primary);   --good-fg: var(--sb-ink);
+  --bad-bg: var(--sb-tomato);     --bad-fg: var(--sb-ink);
+  --idle-bg: var(--sb-hairline-cool); --idle-fg: var(--sb-ink);
+  --btn-bg: var(--sb-primary);    --btn-fg: var(--sb-ink);
+  --focus: var(--sb-indigo);
+  --chart-1: var(--sb-indigo);    /* tai-vai-hông */
+  --chart-2: var(--sb-pink);      /* cổ */
+  --chart-3: var(--sb-ink-mute);  /* thân */
+  --chart-grid: var(--sb-hairline-cool);
+  color-scheme: light;
+}
+
+/* --- semantic: giao diện tối (theo hệ thống, hoặc ép bằng nút) --- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: var(--sb-canvas-night);
+    --surface: var(--sb-canvas-night-soft);
+    --surface-2: #2a2a2a;
+    --text: #ffffff;
+    --text-muted: var(--sb-ink-mute-2);
+    --border: #2e2e2e;
+    --border-strong: #3a3a3a;
+    --idle-bg: #2a2a2a; --idle-fg: #ffffff;
+    --focus: var(--sb-primary);
+    --chart-1: var(--sb-primary);
+    --chart-2: var(--sb-yellow);
+    --chart-3: var(--sb-ink-mute-2);
+    --chart-grid: #2a2a2a;
+    --shadow-2: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: var(--sb-canvas-night);
+  --surface: var(--sb-canvas-night-soft);
+  --surface-2: #2a2a2a;
+  --text: #ffffff;
+  --text-muted: var(--sb-ink-mute-2);
+  --border: #2e2e2e;
+  --border-strong: #3a3a3a;
+  --idle-bg: #2a2a2a; --idle-fg: #ffffff;
+  --focus: var(--sb-primary);
+  --chart-1: var(--sb-primary);
+  --chart-2: var(--sb-yellow);
+  --chart-3: var(--sb-ink-mute-2);
+  --chart-grid: #2a2a2a;
+  --shadow-2: none;
+  color-scheme: dark;
+}

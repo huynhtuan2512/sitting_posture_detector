@@ -44,6 +44,13 @@ svg { display: block; }
 .seg__btn + .seg__btn { border-left: 1px solid var(--border-strong); }
 .seg__btn[aria-pressed="true"] { background: var(--text); color: var(--surface); }
 
+.link-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--space-3);
+  font: 500 13px/1 var(--font); color: var(--text); text-decoration: none;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface);
+}
+.link-btn:hover { background: var(--surface-2); }
+.link-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn {
   width: 32px; height: 32px; display: inline-grid; place-items: center; cursor: pointer;
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text);

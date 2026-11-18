@@ -14,6 +14,7 @@ import time
 from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 
 import config
+from tb_client import dashboard_url
 
 CYCLE = ["GOOD", "GOOD", "SLOUCH", "GOOD", "LEAN", "HEAD_DOWN", "NO_PERSON", "UNKNOWN"]
 BAD = {"SLOUCH", "LEAN", "HEAD_DOWN"}
@@ -38,7 +39,7 @@ def _current_status() -> str:
 def index():
     forced = request.args.get("mock", "").upper()
     _forced["status"] = forced if forced in set(CYCLE) | {"STALE", "OFFLINE"} else None
-    return render_template("index.html")
+    return render_template("index.html", tb_dashboard_url=dashboard_url())
 
 
 _STALE_TS = time.time()

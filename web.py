@@ -7,6 +7,7 @@ from werkzeug.serving import make_server
 
 import config
 from state import GlobalState
+from tb_client import dashboard_url
 
 log = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ def create_app(state: GlobalState) -> Flask:
 
     @app.get("/")
     def index():
-        return render_template("index.html")
+        return render_template("index.html", tb_dashboard_url=dashboard_url())
 
     @app.get("/audio/<filename>")
     def audio_file(filename: str):

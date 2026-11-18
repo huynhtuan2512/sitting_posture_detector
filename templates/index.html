@@ -30,6 +30,12 @@
         <span class="conn__dot" aria-hidden="true"></span>
         <span id="conn-text" data-i18n="conn.connecting">Đang kết nối…</span>
       </span>
+      {% if tb_dashboard_url %}
+      <a class="link-btn" href="{{ tb_dashboard_url }}" target="_blank" rel="noopener noreferrer">
+        <span data-i18n="ctl.tb">Mở ThingsBoard</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>
+      </a>
+      {% endif %}
       <div class="seg" role="group" data-i18n-aria="ctl.lang">
         <button type="button" class="seg__btn" data-lang="vi" aria-pressed="false">VI</button>
         <button type="button" class="seg__btn" data-lang="en" aria-pressed="false">EN</button>

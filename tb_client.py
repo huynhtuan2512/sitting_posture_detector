@@ -22,7 +22,14 @@ WINDOW_SEC = 300          # posture_index = % thời gian đúng tư thế trong
 ABSENT_RESET_SEC = 60     # vắng mặt quá lâu thì tính lại thời gian ngồi liên tục
 
 
-def _load_env() -> None:
+def dashboard_url() -> str:
+    """URL dashboard ThingsBoard cho nút trên web UI (chỉ nhận https://, rỗng nếu chưa cấu hình)."""
+    load_env()
+    url = os.environ.get("TB_DASHBOARD_URL", "").strip()
+    return url if url.startswith("https://") else ""
+
+
+def load_env() -> None:
     f = Path(__file__).resolve().parent / ".env"
     if not f.exists():
         return
@@ -99,7 +106,7 @@ class PostureMetrics:
 
 class ThingsBoardClient:
     def __init__(self) -> None:
-        _load_env()
+        load_env()
         self.host = os.environ.get("TB_HOST", "thingsboard.cloud")
         self.token = os.environ.get("TB_ACCESS_TOKEN", "")
         self.camera_url = os.environ.get("TB_CAMERA_URL", "")

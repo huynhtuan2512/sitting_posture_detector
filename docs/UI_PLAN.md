@@ -39,7 +39,8 @@ Góc có thể là `null` khi không thấy người/keypoint: UI phải hiện 
    `static/js/posture-chart.js` (canvas tự vẽ, không CDN vì Pi có thể không có internet), `static/js/app.js`.
    Đã thử với `mock_server.py`: GOOD/SLOUCH/HEAD_DOWN, `?mock=STALE`, `?mock=OFFLINE`, sáng/tối, VI/EN,
    desktop 1280px và điện thoại 375px (không cuộn ngang), âm thanh nhắc sau 5 s.
-   Còn lại: liên kết tới dashboard ThingsBoard (chưa chốt link/iframe).
+   Nút "Mở ThingsBoard" trên thanh trên cùng: hiện khi `.env` có `TB_DASHBOARD_URL` (chỉ nhận https://).
+   Không dùng iframe: dashboard cần đăng nhập ThingsBoard, và dashboard công khai thì ai có link cũng xem được.
 4. **ThingsBoard:** dashboard đã dựng; còn chốt cách hiển thị trong web UI (liên kết hoặc iframe dashboard công khai).
 5. **Tích hợp trên Pi:** kiểm tra độ trễ MJPEG, số liệu thật, đặt `TB_CAMERA_URL` (`http://<ip-pi>:5000/video_feed`), chỉnh UI theo độ phân giải thật.
 

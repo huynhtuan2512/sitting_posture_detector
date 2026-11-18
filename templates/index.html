@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posture Monitor</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header>🪑 Posture Monitor</header>
+<main>
+  <section class="card video"><img src="/video_feed" alt="Video stream" decoding="async"></section>
+  <section class="card">
+    <div id="badge">Đang kết nối...</div>
+    <button id="audio-enable" type="button">Bật âm thanh cảnh báo</button>
+    <div class="muted" id="audio-status">Bấm nút để cho phép trình duyệt phát lời nhắc.</div>
+    <table>
+      <tr><td>Góc Tai-Vai-Hông</td><td id="esh">–</td></tr>
+      <tr><td>Góc cổ (so với phương thẳng)</td><td id="neck">–</td></tr>
+      <tr><td>Góc thân (so với phương thẳng)</td><td id="trunk">–</td></tr>
+      <tr><td>Thời gian sai tư thế</td><td id="bad">–</td></tr>
+      <tr><td>FPS / Suy luận</td><td id="fps">–</td></tr>
+      <tr><td>LED</td><td><span class="led g" id="lg"></span><span class="led r" id="lr"></span></td></tr>
+    </table>
+    <div class="muted">Cập nhật mỗi 500 ms từ /api/status</div>
+  </section>
+</main>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

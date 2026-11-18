@@ -82,6 +82,26 @@ def stream_loop(state: GlobalState) -> None:
         state.stop_event.set()
 
 
+def thingsboard_loop(state: GlobalState) -> None:
+    """Gửi telemetry lên ThingsBoard Cloud định kỳ; lỗi mạng không ảnh hưởng nhận diện."""
+    from tb_client import ThingsBoardClient
+    tb = ThingsBoardClient()
+    if not tb.enabled:
+        log.info("ThingsBoard tắt (chưa có TB_ACCESS_TOKEN trong .env).")
+        return
+    log.info("ThingsBoard bật -> %s mỗi %.0fs", tb.host, config.TB_SEND_INTERVAL_SEC)
+    tb.send_attributes()
+    last_key, last_sent = None, 0.0
+    while not state.stop_event.wait(1.0):
+        s = state.get_status()
+        tb.observe(s)
+        key = (s["status"], s["alert"])
+        now = time.monotonic()
+        if key != last_key or now - last_sent >= config.TB_SEND_INTERVAL_SEC:
+            tb.send(s)
+            last_key, last_sent = key, now
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
@@ -105,6 +125,7 @@ def main() -> None:
             threading.Thread(target=inference_loop, args=(state, detector, alert),
                              name="inference", daemon=True),
             threading.Thread(target=stream_loop, args=(state,), name="stream", daemon=True),
+            threading.Thread(target=thingsboard_loop, args=(state,), name="thingsboard", daemon=True),
         ]
         for t in threads:
             t.start()

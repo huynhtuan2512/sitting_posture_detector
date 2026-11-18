@@ -2,11 +2,10 @@
 import logging
 import threading
 
-from flask import Flask, Response, jsonify, render_template_string, send_from_directory
+from flask import Flask, Response, jsonify, render_template, send_from_directory
 from werkzeug.serving import make_server
 
 import config
-from display import INDEX_HTML
 from state import GlobalState
 
 log = logging.getLogger(__name__)
@@ -29,7 +28,7 @@ def create_app(state: GlobalState) -> Flask:
 
     @app.get("/")
     def index():
-        return render_template_string(INDEX_HTML)
+        return render_template("index.html")
 
     @app.get("/audio/<filename>")
     def audio_file(filename: str):

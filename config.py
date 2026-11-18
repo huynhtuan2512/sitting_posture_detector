@@ -52,3 +52,7 @@ BUZZER_BEEP_DURATION_SEC = 0.2
 WEB_HOST = "0.0.0.0"
 WEB_PORT = 5000
 JPEG_QUALITY = 70
+
+# ----------------------------- ThingsBoard Cloud ---------------------
+# Host + token đặt trong .env (xem .env.example); chưa có token thì tự tắt.
+TB_SEND_INTERVAL_SEC = 5.0       # nhịp gửi định kỳ; đổi trạng thái thì gửi ngay

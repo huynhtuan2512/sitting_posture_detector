@@ -16,19 +16,10 @@
   const BAD_AUDIO = { SLOUCH: "/audio/slouch.mp3", LEAN: "/audio/lean.mp3", HEAD_DOWN: "/audio/head_down.mp3" };
   const TONE = { GOOD: "good", SLOUCH: "bad", LEAN: "bad", HEAD_DOWN: "bad" }; // còn lại: idle
 
-  const SVG = p => '<svg viewBox="0 0 24 24">' + p + "</svg>";
-  const ICONS = {
-    GOOD: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
-    BAD: SVG('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.5v.01"/>'),
-    NO_PERSON: SVG('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M3 3l18 18"/>'),
-    UNKNOWN: SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17v.01"/>'),
-    STALE: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
-    OFFLINE: SVG('<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19v.01"/><path d="M3 3l18 18"/>'),
-    CONNECTING: SVG('<path d="M12 3a9 9 0 1 0 9 9"/>')
-  };
-
   const $ = id => document.getElementById(id);
   const t = k => I18n.t(k);
+  // Chỉ ghi khi giá trị đổi: tránh trình đọc màn hình đọc lại vùng aria-live mỗi 500 ms.
+  function setText(id, v) { const el = $(id); if (el.textContent !== v) el.textContent = v; }
 
   // ---- trạng thái ----
   let conn = "connecting";  // connecting | live | stale | offline
@@ -51,34 +42,31 @@
   function render() {
     const live = conn === "live" && last;
     $("conn").className = "conn conn--" + conn;
-    $("conn-text").textContent = t("conn." + conn);
+    setText("conn-text", t("conn." + conn));
 
     const key = live ? last.status : ({ connecting: "CONNECTING", stale: "STALE", offline: "OFFLINE" })[conn];
     const tone = live ? (TONE[key] || "idle") : "idle";
-    const hero = $("hero");
-    hero.dataset.tone = tone;
-    $("hero-icon").innerHTML = ICONS[tone === "bad" ? "BAD" : key] || ICONS.UNKNOWN;
-    $("hero-title").textContent = statusText("status.", key);
-    $("hero-msg").textContent = statusText("msg.", key) === key ? "" : t("msg." + key);
-    $("timer").textContent = live && tone === "bad" ? fmtDuration(last.bad_seconds) : t("timer.none");
+    $("hero").dataset.tone = tone;
+    setText("hero-tag", t("tag." + (live ? tone : (conn === "connecting" ? "idle" : conn))));
+    setText("hero-title", statusText("status.", key));
+    setText("hero-msg", statusText("msg.", key) === key ? "" : t("msg." + key));
+    setText("timer", live && tone === "bad" ? fmtDuration(last.bad_seconds) : "–");
 
-    $("m-esh").textContent = live ? fmtAngle(last.esh_angle) : "–";
-    $("m-neck").textContent = live ? fmtAngle(last.neck_angle) : "–";
-    $("m-trunk").textContent = live ? fmtAngle(last.trunk_angle) : "–";
+    setText("m-esh", live ? fmtAngle(last.esh_angle) : "–");
+    setText("m-neck", live ? fmtAngle(last.neck_angle) : "–");
+    setText("m-trunk", live ? fmtAngle(last.trunk_angle) : "–");
     $("metrics").classList.toggle("is-dim", !live);
 
-    const fps = live && typeof last.fps === "number" ? last.fps.toFixed(1) : null;
-    $("s-fps").textContent = fps ? fps + " " + t("units.fps") : "–";
-    $("video-fps").textContent = fps ? fps + " fps" : "–";
-    $("s-lat").textContent = live && typeof last.inference_ms === "number" ? Math.round(last.inference_ms) + " " + t("units.ms") : "–";
+    setText("s-fps", live && typeof last.fps === "number" ? last.fps.toFixed(1) + " " + t("units.fps") : "–");
+    setText("s-lat", live && typeof last.inference_ms === "number" ? Math.round(last.inference_ms) + " " + t("units.ms") : "–");
     const led = (live && last.led) || {};
     setLed("led-g", live ? !!led.green : null);
     setLed("led-r", live ? !!led.red : null);
-    $("s-upd").textContent = lastWall ? new Date(lastWall).toLocaleTimeString(I18n.lang === "vi" ? "vi-VN" : "en-GB") : "–";
+    setText("s-upd", lastWall ? new Date(lastWall).toLocaleTimeString(I18n.lang === "vi" ? "vi-VN" : "en-GB") : "–");
   }
   function setLed(id, on) {
     $(id).classList.toggle("is-on", on === true);
-    $(id + "-t").textContent = on == null ? "–" : t(on ? "system.on" : "system.off");
+    setText(id + "-t", on == null ? "–" : t(on ? "system.on" : "system.off"));
   }
 
   // ---- đọc dữ liệu ----
@@ -128,11 +116,8 @@
     let enabled = false, cur = null, since = 0, lastAt = null, pending = false, req = 0, msgKey = "sound.off";
     const btn = $("sound-toggle");
 
-    function say(k) { msgKey = k; $("sound-status").textContent = t(k); }
-    function syncButton() {
-      btn.setAttribute("aria-pressed", String(enabled));
-      btn.textContent = t(enabled ? "sound.disable" : "sound.enable");
-    }
+    function say(k) { msgKey = k; setText("sound-status", t(k)); }
+    function syncButton() { btn.setAttribute("aria-checked", String(enabled)); }
     function stop() { req++; pending = false; audio.pause(); if (audio.src) audio.currentTime = 0; }
     function reset() { stop(); cur = null; since = 0; lastAt = null; }
 
@@ -193,6 +178,7 @@
   if (mq.addEventListener) mq.addEventListener("change", () => chart.schedule());
 
   // ---- khởi động ----
+  $("host").textContent = location.host;  // vd 192.168.1.50:5000 – biết đang xem Pi nào
   I18n.apply();
   syncLangButtons();
   reminder.refreshText();

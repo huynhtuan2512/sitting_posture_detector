@@ -15,121 +15,134 @@
 <header class="topbar">
   <div class="topbar__inner">
     <div class="brand">
-      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="6" fill="var(--sb-primary)"/>
-        <circle cx="17" cy="8.5" r="3" fill="var(--sb-ink)"/>
-        <path d="M16 13v8.5h-5.5V26M16 21.5h5V26M16 15.5l4.5 2.5" fill="none" stroke="var(--sb-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <svg class="brand__mark" viewBox="0 0 20 20" aria-hidden="true">
+        <rect width="20" height="20" rx="5" fill="var(--sb-primary)"/>
+        <circle cx="10.5" cy="5.2" r="1.9" fill="var(--sb-ink)"/>
+        <path d="M10 8.2v5.3H6.6v3.2M10 13.5h3.1v3.2" fill="none" stroke="var(--sb-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <div>
-        <h1 class="brand__title" data-i18n="app.title">Giám sát tư thế ngồi</h1>
-        <p class="brand__sub" data-i18n="app.subtitle">Theo dõi thời gian thực từ camera</p>
-      </div>
+      <span class="brand__title" data-i18n="app.title">Giám sát tư thế</span>
+      <span class="brand__sep" aria-hidden="true">/</span>
+      <span class="brand__host mono" id="host">raspberry-pi</span>
     </div>
     <div class="topbar__actions">
-      <span id="conn" class="conn conn--connecting" role="status" aria-live="polite">
+      <span id="conn" class="conn conn--connecting" role="status">
         <span class="conn__dot" aria-hidden="true"></span>
         <span id="conn-text" data-i18n="conn.connecting">Đang kết nối…</span>
       </span>
       {% if tb_dashboard_url %}
-      <a class="link-btn" href="{{ tb_dashboard_url }}" target="_blank" rel="noopener noreferrer">
-        <span data-i18n="ctl.tb">Mở ThingsBoard</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>
+      <a class="ctl" href="{{ tb_dashboard_url }}" target="_blank" rel="noopener noreferrer">
+        <span>ThingsBoard</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7.5 8.5"/></svg>
       </a>
       {% endif %}
       <div class="seg" role="group" data-i18n-aria="ctl.lang">
         <button type="button" class="seg__btn" data-lang="vi" aria-pressed="false">VI</button>
         <button type="button" class="seg__btn" data-lang="en" aria-pressed="false">EN</button>
       </div>
-      <button type="button" id="theme-toggle" class="icon-btn" data-i18n-aria="ctl.theme" data-i18n-title="ctl.theme">
-        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
-        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <button type="button" id="theme-toggle" class="ctl ctl--icon" data-i18n-aria="ctl.theme" data-i18n-title="ctl.theme">
+        <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg>
       </button>
     </div>
   </div>
 </header>
 
 <main class="layout">
-  <section class="card hero" id="hero" data-tone="idle" aria-live="polite">
-    <div class="hero__icon" id="hero-icon" aria-hidden="true"></div>
-    <div class="hero__body">
-      <h2 class="hero__title" id="hero-title">…</h2>
-      <p class="hero__msg" id="hero-msg"></p>
+  <section class="panel status" id="hero" data-tone="idle" aria-labelledby="hero-cap">
+    <div class="status__main">
+      <p class="caption" id="hero-cap" data-i18n="hero.caption">Trạng thái hiện tại</p>
+      <div class="status__row">
+        <span class="tag" id="hero-tag">—</span>
+        <h1 class="status__title" id="hero-title" aria-live="polite">…</h1>
+      </div>
+      <p class="status__msg" id="hero-msg"></p>
     </div>
-    <div class="hero__timer">
-      <span class="label" data-i18n="timer.label">Thời gian sai tư thế</span>
-      <strong class="hero__timer-val num" id="timer">—</strong>
-    </div>
+    <dl class="stats">
+      <div class="stats__item stats__item--timer">
+        <dt class="caption" data-i18n="timer.label">Thời gian sai tư thế</dt>
+        <dd class="stats__val mono" id="timer">–</dd>
+      </div>
+      <div class="stats__item">
+        <dt class="caption" data-i18n="system.fps">Tốc độ xử lý</dt>
+        <dd class="stats__val mono" id="s-fps">–</dd>
+      </div>
+      <div class="stats__item">
+        <dt class="caption" data-i18n="system.latency">Độ trễ nhận diện</dt>
+        <dd class="stats__val mono" id="s-lat">–</dd>
+      </div>
+    </dl>
   </section>
 
-  <section class="card video-card" aria-labelledby="video-h">
-    <div class="card__head">
-      <h2 class="card__title" id="video-h" data-i18n="video.title">Camera</h2>
-      <span class="chip num" id="video-fps">–</span>
-    </div>
-    <div class="video-frame" id="video-frame">
+  <section class="panel video" aria-labelledby="video-h">
+    <header class="panel__head">
+      <h2 class="caption" id="video-h" data-i18n="video.title">Camera</h2>
+      <span class="mono muted small" id="video-res">MJPEG · /video_feed</span>
+    </header>
+    <div class="video__frame" id="video-frame">
       <img id="video" data-i18n-alt="video.alt" alt="" decoding="async">
-      <div class="video-wait" id="video-wait">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        <span data-i18n="video.waiting">Đang chờ camera…</span>
-      </div>
+      <p class="video__wait" id="video-wait" data-i18n="video.waiting">Đang chờ camera…</p>
     </div>
   </section>
 
   <aside class="side">
-    <section class="card" aria-labelledby="metrics-h">
-      <h2 class="card__title" id="metrics-h" data-i18n="metrics.title">Các góc đo</h2>
-      <dl class="metrics" id="metrics">
-        <div class="metric">
-          <dt><span class="swatch swatch--1" aria-hidden="true"></span><span data-i18n="metric.esh">Góc tai – vai – hông</span>
-            <small data-i18n="metric.esh.hint"></small></dt>
-          <dd class="num" id="m-esh">–</dd>
+    <section class="panel" aria-labelledby="metrics-h">
+      <header class="panel__head"><h2 class="caption" id="metrics-h" data-i18n="metrics.title">Góc đo</h2></header>
+      <dl class="rows" id="metrics">
+        <div class="row">
+          <dt><svg class="glyph" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" class="g1"/></svg>
+            <span><span data-i18n="metric.esh">Tai – vai – hông</span><small data-i18n="metric.esh.hint"></small></span></dt>
+          <dd class="row__val mono" id="m-esh">–</dd>
         </div>
-        <div class="metric">
-          <dt><span class="swatch swatch--2" aria-hidden="true"></span><span data-i18n="metric.neck">Góc cổ</span>
-            <small data-i18n="metric.neck.hint"></small></dt>
-          <dd class="num" id="m-neck">–</dd>
+        <div class="row">
+          <dt><svg class="glyph" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" class="g2"/></svg>
+            <span><span data-i18n="metric.neck">Cổ</span><small data-i18n="metric.neck.hint"></small></span></dt>
+          <dd class="row__val mono" id="m-neck">–</dd>
         </div>
-        <div class="metric">
-          <dt><span class="swatch swatch--3" aria-hidden="true"></span><span data-i18n="metric.trunk">Góc thân</span>
-            <small data-i18n="metric.trunk.hint"></small></dt>
-          <dd class="num" id="m-trunk">–</dd>
+        <div class="row">
+          <dt><svg class="glyph" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" class="g3"/></svg>
+            <span><span data-i18n="metric.trunk">Thân</span><small data-i18n="metric.trunk.hint"></small></span></dt>
+          <dd class="row__val mono" id="m-trunk">–</dd>
         </div>
       </dl>
     </section>
 
-    <section class="card" aria-labelledby="sound-h">
-      <h2 class="card__title" id="sound-h" data-i18n="sound.title">Âm thanh nhắc nhở</h2>
-      <button type="button" class="btn btn--primary" id="sound-toggle" aria-pressed="false" data-i18n="sound.enable">Bật âm thanh</button>
-      <p class="sound-status" id="sound-status" aria-live="polite"></p>
-      <p class="hint" data-i18n="sound.hint"></p>
+    <section class="panel" aria-labelledby="system-h">
+      <header class="panel__head"><h2 class="caption" id="system-h" data-i18n="system.title">Thiết bị</h2></header>
+      <dl class="rows rows--compact">
+        <div class="row"><dt data-i18n="system.ledGreen">Đèn xanh</dt><dd class="row__val"><span class="led led--green" id="led-g"></span><span class="mono" id="led-g-t">–</span></dd></div>
+        <div class="row"><dt data-i18n="system.ledRed">Đèn đỏ</dt><dd class="row__val"><span class="led led--red" id="led-r"></span><span class="mono" id="led-r-t">–</span></dd></div>
+        <div class="row"><dt data-i18n="system.updated">Cập nhật lần cuối</dt><dd class="row__val mono" id="s-upd">–</dd></div>
+      </dl>
     </section>
 
-    <section class="card" aria-labelledby="system-h">
-      <h2 class="card__title" id="system-h" data-i18n="system.title">Thiết bị</h2>
-      <dl class="kv">
-        <div><dt data-i18n="system.fps">Tốc độ xử lý</dt><dd class="num" id="s-fps">–</dd></div>
-        <div><dt data-i18n="system.latency">Độ trễ nhận diện</dt><dd class="num" id="s-lat">–</dd></div>
-        <div><dt data-i18n="system.ledGreen">Đèn xanh</dt><dd><span class="led led--green" id="led-g"></span><span id="led-g-t">–</span></dd></div>
-        <div><dt data-i18n="system.ledRed">Đèn đỏ</dt><dd><span class="led led--red" id="led-r"></span><span id="led-r-t">–</span></dd></div>
-        <div><dt data-i18n="system.updated">Cập nhật lần cuối</dt><dd class="num" id="s-upd">–</dd></div>
-      </dl>
+    <section class="panel" aria-labelledby="sound-h">
+      <header class="panel__head"><h2 class="caption" id="sound-h" data-i18n="sound.title">Lời nhắc giọng nói</h2></header>
+      <div class="switch-row">
+        <div>
+          <p class="switch-row__label" id="sound-label" data-i18n="sound.label">Phát lời nhắc trên máy này</p>
+          <p class="muted small" id="sound-status" aria-live="polite"></p>
+        </div>
+        <button type="button" class="switch" id="sound-toggle" role="switch" aria-checked="false" aria-labelledby="sound-label">
+          <span class="switch__thumb" aria-hidden="true"></span>
+        </button>
+      </div>
     </section>
   </aside>
 
-  <section class="card chart-card" aria-labelledby="chart-h">
-    <div class="card__head">
-      <h2 class="card__title" id="chart-h" data-i18n="chart.title">5 phút gần nhất</h2>
+  <section class="panel chart" aria-labelledby="chart-h">
+    <header class="panel__head">
+      <h2 class="caption" id="chart-h" data-i18n="chart.title">5 phút gần nhất</h2>
       <ul class="legend">
-        <li><svg viewBox="0 0 24 6" aria-hidden="true"><line x1="1" y1="3" x2="23" y2="3" class="legend__l1"/></svg><span data-i18n="metric.esh"></span></li>
-        <li><svg viewBox="0 0 24 6" aria-hidden="true"><line x1="1" y1="3" x2="23" y2="3" class="legend__l2"/></svg><span data-i18n="metric.neck"></span></li>
-        <li><svg viewBox="0 0 24 6" aria-hidden="true"><line x1="1" y1="3" x2="23" y2="3" class="legend__l3"/></svg><span data-i18n="metric.trunk"></span></li>
+        <li><svg class="glyph" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" class="g1"/></svg><span data-i18n="metric.esh"></span></li>
+        <li><svg class="glyph" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" class="g2"/></svg><span data-i18n="metric.neck"></span></li>
+        <li><svg class="glyph" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" class="g3"/></svg><span data-i18n="metric.trunk"></span></li>
       </ul>
-    </div>
-    <canvas id="chart" class="chart" role="img" data-i18n-aria="chart.aria"></canvas>
+    </header>
+    <canvas id="chart" class="chart__canvas" role="img" data-i18n-aria="chart.aria"></canvas>
   </section>
 </main>
 
-<footer class="footer"><p data-i18n="footer.note"></p></footer>
+<footer class="footer"><p class="muted small" data-i18n="footer.note"></p></footer>
 
 <noscript><p class="noscript">Trang này cần JavaScript. / This page needs JavaScript.</p></noscript>
 <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>

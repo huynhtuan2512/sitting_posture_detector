@@ -59,10 +59,17 @@
       ctx.fillStyle = v("--text-muted"); ctx.textAlign = "right";
       ctx.fillText(a + "°", padL - 6, y(a));
     }
-    // nhãn trục X
+    // nhãn trục X: mỗi phút một mốc, ô hẹp thì chỉ ghi hai đầu
     const now = this.points.length ? this.points[this.points.length - 1].t : performance.now();
+    const mins = Math.round(this.windowMs / 60000);
+    const unit = window.I18n ? I18n.t("chart.min") : "m";
     ctx.textBaseline = "alphabetic"; ctx.fillStyle = v("--text-muted");
-    ctx.textAlign = "left";  ctx.fillText("-" + Math.round(this.windowMs / 60000) + " min", padL, h - 5);
+    for (let m = mins; m >= 1; m--) {
+      if (pw < 360 && m !== mins) continue;
+      const tx = padL + pw * (1 - m / mins);
+      ctx.textAlign = m === mins ? "left" : "center";
+      ctx.fillText("-" + m + " " + unit, tx, h - 5);
+    }
     ctx.textAlign = "right"; ctx.fillText(window.I18n ? I18n.t("chart.now") : "Now", w - padR, h - 5);
 
     if (!this.points.length) {

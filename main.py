@@ -91,15 +91,63 @@ def thingsboard_loop(state: GlobalState) -> None:
         return
     log.info("ThingsBoard bật -> %s mỗi %.0fs", tb.host, config.TB_SEND_INTERVAL_SEC)
     tb.send_attributes()
-    last_key, last_sent = None, 0.0
+    last_key, last_sent, offline_sent = None, 0.0, False
     while not state.stop_event.wait(1.0):
         s = state.get_status()
+        if time.time() - s["timestamp"] > config.STATUS_STALE_SEC:
+            # camera/AI treo: báo OFFLINE một lần, không gửi dữ liệu cũ như thể còn mới
+            if not offline_sent:
+                offline_sent = tb.send_offline()
+            continue
+        offline_sent = False
         tb.observe(s)
         key = (s["status"], s["alert"])
         now = time.monotonic()
         if key != last_key or now - last_sent >= config.TB_SEND_INTERVAL_SEC:
             tb.send(s)
             last_key, last_sent = key, now
+    tb.send_offline()  # app dừng sạch -> dashboard hiện OFFLINE thay vì trạng thái cuối
+
+
+def mqtt_loop(state: GlobalState) -> None:
+    """Publish telemetry/alert/heartbeat qua MQTT; lỗi broker không ảnh hưởng nhận diện."""
+    try:
+        from mqtt import mqtt_config as cfg
+        from mqtt.mqtt_client import MQTTClient
+    except Exception:  # noqa: BLE001
+        log.warning("MQTT tắt (thiếu paho-mqtt? chạy: pip install paho-mqtt).")
+        return
+    client = MQTTClient()
+    if not client.connect():
+        log.warning("MQTT tắt: không khởi tạo được kết nối tới %s:%s", cfg.BROKER_HOST, cfg.BROKER_PORT)
+        return
+    log.info("MQTT bật -> %s:%s (topic %s)", cfg.BROKER_HOST, cfg.BROKER_PORT, cfg.BASE_TOPIC)
+    messages = {"SLOUCH": "Phat hien ngoi gu", "LEAN": "Phat hien ngoi nghieng",
+                "HEAD_DOWN": "Phat hien cui dau"}
+    last_status, last_tel, last_hb = None, 0.0, 0.0
+    try:
+        while not state.stop_event.wait(0.5):
+            client.process_commands()
+            s = state.get_status()
+            if time.time() - s["timestamp"] > config.STATUS_STALE_SEC:
+                continue
+            now = time.monotonic()
+            if s["status"] != last_status or now - last_tel >= cfg.TELEMETRY_INTERVAL:
+                client.publish_telemetry(
+                    posture=s["status"],
+                    angles={"esh": s["esh_angle"], "neck": s["neck_angle"],
+                            "trunk": s["trunk_angle"], "shoulder_tilt": s["shoulder_tilt"]},
+                    person_detected=s["person_detected"],
+                )
+                last_tel = now
+            if s["status"] != last_status and s["status"] in messages:
+                client.publish_alert(s["status"], "WARNING", messages[s["status"]])
+            last_status = s["status"]
+            if now - last_hb >= cfg.HEARTBEAT_INTERVAL:
+                client.publish_heartbeat()
+                last_hb = now
+    finally:
+        client.disconnect()
 
 
 def main() -> None:
@@ -126,6 +174,7 @@ def main() -> None:
                              name="inference", daemon=True),
             threading.Thread(target=stream_loop, args=(state,), name="stream", daemon=True),
             threading.Thread(target=thingsboard_loop, args=(state,), name="thingsboard", daemon=True),
+            threading.Thread(target=mqtt_loop, args=(state,), name="mqtt", daemon=True),
         ]
         for t in threads:
             t.start()

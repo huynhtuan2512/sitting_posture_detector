@@ -42,11 +42,14 @@ SHOULDER_TILT_MAX_DEG = 10.0     # Chỉ dùng khi nhìn chính diện: vai lệ
 # ----------------------------- GPIO (BCM) ----------------------------
 LED_GREEN_PIN = 17               # Chân vật lý 11
 LED_RED_PIN = 27                 # Chân vật lý 13
-BUZZER_PIN = 22                  # Chân vật lý 15, buzzer chủ động
 LCD_I2C_ADDRESS = 0x27           # Thường là 0x27 hoặc 0x3F
 LCD_I2C_BUS = 1
-BUZZER_BEEP_INTERVAL_SEC = 1.0
-BUZZER_BEEP_DURATION_SEC = 0.2
+
+# ----------------------------- Âm thanh ------------------------------
+AUDIO_BAD_DELAY_SEC = 3.0        # sai tư thế liên tục >= n giây mới phát tiếng
+AUDIO_REPEAT_SEC = 30.0          # nhắc lại sau n giây nếu vẫn sai
+AUDIO_DEVICE = "plughw:CARD=sndrpihifiberry,DEV=0"  # MAX98357A (overlay hifiberry-dac); rỗng = mặc định hệ thống
+AUDIO_VOLUME = 0.8               # 0.0-1.0 (chỉ áp dụng với mpg123)
 
 # ----------------------------- Web -----------------------------------
 WEB_HOST = "0.0.0.0"
@@ -55,4 +58,5 @@ JPEG_QUALITY = 70
 
 # ----------------------------- ThingsBoard Cloud ---------------------
 # Host + token đặt trong .env (xem .env.example); chưa có token thì tự tắt.
+STATUS_STALE_SEC = 5.0          # trạng thái cũ hơn n giây (camera/AI treo) -> ngừng gửi lên TB/MQTT
 TB_SEND_INTERVAL_SEC = 5.0       # nhịp gửi định kỳ; đổi trạng thái thì gửi ngay

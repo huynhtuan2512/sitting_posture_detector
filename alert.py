@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 import config
-from alert_audio import AudioAlertPlayer
+from audio_alert import AudioAlertPlayer
 
 log = logging.getLogger(__name__)
 
@@ -242,7 +242,7 @@ class AlertManager:
 
         # Phát âm thanh tương ứng với tư thế
         try:
-            self.audio.update(status)
+            self.audio.update(status, bad_seconds)
 
         except Exception:
             log.exception(

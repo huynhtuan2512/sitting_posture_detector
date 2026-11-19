@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 
 WINDOW_SEC = 300          # posture_index = % thời gian đúng tư thế trong 5 phút gần nhất
 ABSENT_RESET_SEC = 60     # vắng mặt quá lâu thì tính lại thời gian ngồi liên tục
+SLOUCH_MIN_SEC = 3.0      # gù liên tục >= n giây mới tính 1 lần slouch_count (lọc nhiễu nhận diện)
 
 
 def dashboard_url() -> str:
@@ -52,6 +53,8 @@ class PostureMetrics:
         self._sit_s = 0.0                      # ngồi liên tục
         self._absent_s = 0.0
         self.slouch_count = 0
+        self._slouch_since = None
+        self._slouch_counted = False
 
     def observe(self, s: dict, now: float = None) -> None:
         now = time.time() if now is None else now
@@ -63,17 +66,24 @@ class PostureMetrics:
         self._last_t = now
 
         status, present = s.get("status"), bool(s.get("person_detected"))
-        if status == "SLOUCH" and self._last_status != "SLOUCH":
-            self.slouch_count += 1
+        if status == "SLOUCH":
+            if self._slouch_since is None:
+                self._slouch_since, self._slouch_counted = now, False
+            if not self._slouch_counted and now - self._slouch_since >= SLOUCH_MIN_SEC:
+                self.slouch_count += 1
+                self._slouch_counted = True
+        else:
+            self._slouch_since = None
         self._last_status = status
 
         if present:
             self._absent_s = 0.0
             self._sit_s += dt
-            self._present_s += dt
-            good = status == "GOOD"
-            self._good_s += dt if good else 0.0
-            self._window.append((now, dt, good))
+            if status != "UNKNOWN":            # thiếu keypoint -> không đánh giá được, không tính điểm
+                self._present_s += dt
+                good = status == "GOOD"
+                self._good_s += dt if good else 0.0
+                self._window.append((now, dt, good))
         else:
             self._absent_s += dt
             if self._absent_s >= ABSENT_RESET_SEC:
@@ -136,6 +146,12 @@ class ThingsBoardClient:
         if not self.enabled:
             return False
         return self._post("telemetry", self.metrics.telemetry(status))
+
+    def send_offline(self) -> bool:
+        """Báo thiết bị ngoại tuyến (app dừng / camera treo) để dashboard không giữ trạng thái cũ."""
+        if not self.enabled:
+            return False
+        return self._post("telemetry", {"posture_state": "OFFLINE", "person_detected": False})
 
     def send_attributes(self) -> bool:
         """Gửi camera_url (nếu đặt TB_CAMERA_URL trong .env)."""

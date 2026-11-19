@@ -12,7 +12,7 @@ Lệnh trong khung `bash` gõ trên Pi (qua SSH), trừ khi ghi "trên PC".
 | Raspberry Pi 4 + nguồn USB‑C 5V 3A | Nguồn yếu gây treo/reset khi chạy AI |
 | Thẻ microSD ≥ 16 GB | |
 | Camera OV5647 (cổng CSI) + cáp ribbon | |
-| LED xanh, LED đỏ, 2 điện trở 220–330 Ω, buzzer chủ động, LCD 1602 I2C | Xem bảng đấu dây ở bước 2 |
+| LED xanh, LED đỏ, 2 điện trở 220–330 Ω, loa MAX98357A, LCD 1602 I2C | Xem bảng đấu dây ở bước 2 |
 | PC cùng mạng Wi‑Fi với Pi | Để SSH, copy code, mở web |
 
 **Lưu ý quan trọng về code:** các commit của TV1 trên nhánh `feat/code` **chưa được push** lên GitHub.
@@ -46,13 +46,14 @@ Không vào được bằng `posture-pi.local` thì xem IP của Pi trong trang 
 |---|---|
 | LED xanh (anode, qua điện trở) | GPIO17 / chân 11 |
 | LED đỏ (anode, qua điện trở) | GPIO27 / chân 13 |
-| Buzzer chủ động (+) | GPIO22 / chân 15 |
-| Cathode hai LED, buzzer (−) | GND / chân 9 hoặc 14 |
+| MAX98357A: BCLK / LRC / DIN | GPIO18 / chân 12 – GPIO19 / chân 35 – GPIO21 / chân 40 |
+| MAX98357A: VIN / GND | 5V / chân 4 – GND / chân 39 |
+| Cathode hai LED | GND / chân 9 hoặc 14 |
 | LCD 1602 I2C: SDA / SCL | GPIO2 / chân 3 – GPIO3 / chân 5 |
 | LCD 1602 I2C: VCC / GND | 5V / chân 2 – GND / chân 6 |
 | Camera OV5647 | Cổng CSI, mặt tiếp xúc kim loại đúng chiều, khóa cáp chặt |
 
-Đổi chân khác thì sửa `LED_GREEN_PIN`, `LED_RED_PIN`, `BUZZER_PIN` trong `config.py`.
+Đổi chân khác thì sửa `LED_GREEN_PIN`, `LED_RED_PIN` trong `config.py`. Cài thêm `sudo apt install mpg123` và bật `dtoverlay=hifiberry-dac` trong `/boot/firmware/config.txt` (rồi reboot) để loa hoạt động.
 
 **Đặt camera:** nhìn ngang từ bên cạnh người ngồi (khoảng 90°), ngang tầm vai/đầu, thấy rõ một bên **tai – vai – hông**.
 Nhìn chính diện thì không đo được gù/cúi đầu.
@@ -125,7 +126,7 @@ pip install -r requirements.txt
 **Kiểm tra:**
 
 ```bash
-python -c "import cv2, picamera2, onnxruntime, flask, RPLCD, gpiozero, numpy; print('OK', numpy.__version__)"
+python -c "import cv2, picamera2, onnxruntime, flask, RPLCD, gpiozero, numpy, paho.mqtt; print('OK', numpy.__version__)"
 ```
 
 Lỗi kiểu `numpy.core.multiarray failed to import` nghĩa là pip đã cài một numpy khác đè lên bản của hệ thống.
@@ -148,6 +149,12 @@ cat .env
 
 Không bao giờ commit `.env`.
 
+**MQTT (tùy chọn):** app tự publish lên broker mặc định `127.0.0.1:1883`, topic `sitting/raspi_01/...`.
+Muốn chạy thử ngay trên Pi: `sudo apt install mosquitto mosquitto-clients`, rồi xem tin bằng
+`mosquitto_sub -t 'sitting/#' -v`. Đổi broker bằng biến môi trường `MQTT_BROKER_HOST`, `MQTT_BROKER_PORT`,
+`MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_DEVICE_ID` (khai báo trong file systemd hoặc `export` trước khi chạy).
+Không có broker thì app chỉ ghi log cảnh báo và vẫn chạy bình thường.
+
 `TB_CAMERA_URL` hầu như **không dùng được** trên dashboard ThingsBoard. ThingsBoard chạy `https://`, còn video của Pi là `http://` trong mạng nội bộ, nên trình duyệt chặn. Xem video trên web của Pi.
 
 ---
@@ -164,7 +171,7 @@ cd ~/sitting_posture_detector && source .venv/bin/activate && python app.py
 - `Picamera2 started: (640, 480) @ 30 fps`
 - `ThingsBoard bật -> eu.thingsboard.cloud mỗi 5s`
 - `Web stream: http://0.0.0.0:5000`
-- **Không** có các cảnh báo `LED ... chạy chế độ giả lập`, `Buzzer (GPIO22) không khả dụng`, `LCD 1602 I2C không khả dụng`.
+- **Không** có các cảnh báo `LED ... chạy chế độ giả lập`, `Chưa cài mpg123!`, `LCD 1602 I2C không khả dụng`.
   Nếu có thì xem lại dây, chân GPIO và I2C (bước 2–3).
 
 Trên PC, mở trình duyệt tại `http://posture-pi.local:5000` (hoặc `http://<IP-của-Pi>:5000`).
@@ -182,7 +189,7 @@ Trên PC, mở trình duyệt tại `http://posture-pi.local:5000` (hoặc `http
 | Kiểm tra phần cứng | Đạt khi |
 |---|---|
 | LED | Xanh khi đúng tư thế, đỏ khi sai, tắt cả hai khi không có người |
-| Buzzer | Kêu nhịp (0,2 s mỗi giây) khi sai tư thế |
+| Loa MAX98357A | Phát đúng file MP3 (slouch/lean/head_down) một lần khi chuyển sang tư thế sai |
 | LCD | Hiện trạng thái tiếng Việt không dấu |
 
 | Kiểm tra ThingsBoard | Đạt khi |

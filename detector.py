@@ -10,6 +10,7 @@ from typing import Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 import onnxruntime as ort
+import joblib
 
 import config
 
@@ -80,6 +81,15 @@ class PoseDetector:
         self.input_h = h if isinstance(h, int) else config.MODEL_INPUT_SIZE
         self.input_w = w if isinstance(w, int) else config.MODEL_INPUT_SIZE
         self._ema: Dict[str, float] = {}
+        self.posture_classifier = None
+        classifier_path = config.POSTURE_MODEL_PATH
+        if classifier_path.exists():
+            try:
+                payload = joblib.load(classifier_path)
+                self.posture_classifier = payload
+                log.info("Loaded posture classifier: %s", classifier_path.name)
+            except Exception as exc:
+                log.warning("Could not load posture classifier %s: %s", classifier_path.name, exc)
         log.info("Loaded %s, input %dx%d", model_path.name, self.input_w, self.input_h)
 
     # ------------------------- Tiền xử lý -------------------------------
@@ -148,6 +158,107 @@ class PoseDetector:
         self._ema[key] = value if prev is None else a * value + (1 - a) * prev
         return self._ema[key]
 
+    def _extract_sideview_features(
+        self, kpts: np.ndarray, best_side: str
+    ) -> np.ndarray:
+        """Trích 11 đặc trưng góc nhìn ngang bất biến hướng từ 4 khớp thân trên."""
+        ear_i, sho_i, hip_i = (
+            (L_EAR, L_SHOULDER, L_HIP)
+            if best_side == "left"
+            else (R_EAR, R_SHOULDER, R_HIP)
+        )
+        ear = kpts[ear_i, :2].astype(float)
+        sho = kpts[sho_i, :2].astype(float)
+        hip = kpts[hip_i, :2].astype(float)
+        if kpts[NOSE, 2] >= config.KPT_CONF_THRESHOLD:
+            nose = kpts[NOSE, :2].astype(float)
+        else:
+            # Nếu thiếu mũi, ước lượng hướng mặt dựa theo vai/tai hoặc mặc định phải
+            dx_hint = float(ear[0] - sho[0])
+            nose = np.array([ear[0] + (1.0 if dx_hint >= 0.0 else -1.0), ear[1]], dtype=float)
+
+        dx_face = float(nose[0] - ear[0])
+        facing = 1.0 if dx_face >= 0.0 else -1.0
+
+        s_trunk = math.degrees(
+            math.atan2((sho[0] - hip[0]) * facing, -(sho[1] - hip[1]))
+        )
+        s_neck = math.degrees(
+            math.atan2((ear[0] - sho[0]) * facing, -(ear[1] - sho[1]))
+        )
+        esh = angle_at(sho, ear, hip)
+
+        head_len = max(float(np.linalg.norm(nose - ear)), 1e-6)
+        nose_drop = float((nose[1] - ear[1]) / head_len)
+
+        t_rad = math.radians(s_trunk)
+        n_rad = math.radians(s_neck)
+
+        return np.asarray([[
+            s_trunk,
+            s_neck,
+            esh,
+            abs(s_trunk),
+            abs(s_neck),
+            math.sin(t_rad),
+            math.cos(t_rad),
+            math.sin(n_rad),
+            math.cos(n_rad),
+            s_neck - s_trunk,
+            nose_drop,
+        ]], dtype=float)
+
+    def _classify_posture(self, kpts: np.ndarray, best_side: str) -> Optional[str]:
+        if self.posture_classifier is None:
+            return None
+
+        feature_mode = self.posture_classifier.get("feature_mode")
+        if feature_mode == "sideview_angles_v2":
+            features = self._extract_sideview_features(kpts, best_side)
+        else:
+            # Tương thích ngược với model cũ dùng tọa độ 15 khớp
+            joint_indices = (
+                NOSE,
+                L_EAR, R_EAR,
+                L_SHOULDER, R_SHOULDER,
+                7, 8,
+                9, 10,
+                L_HIP, R_HIP,
+                13, 14,
+                15, 16,
+            )
+            left_hip = kpts[L_HIP, :2].astype(float)
+            right_hip = kpts[R_HIP, :2].astype(float)
+            left_shoulder = kpts[L_SHOULDER, :2].astype(float)
+            right_shoulder = kpts[R_SHOULDER, :2].astype(float)
+            hip = (left_hip + right_hip) / 2.0
+            shoulder = (left_shoulder + right_shoulder) / 2.0
+            scale = max(float(np.linalg.norm(shoulder - hip)), 1e-6)
+
+            normalized = []
+            for joint_index in joint_indices:
+                point = kpts[joint_index, :2].astype(float)
+                normalized.extend(((point - hip) / scale).tolist())
+            features = np.asarray([normalized], dtype=float)
+
+        try:
+            model = self.posture_classifier["model"]
+            probabilities = model.predict_proba(features)[0]
+            index = int(np.argmax(probabilities))
+            if float(probabilities[index]) < config.POSTURE_MODEL_CONF_THRESHOLD:
+                return None
+            classes = model.classes_
+            predicted = str(classes[index])
+            if predicted == "GOOD":
+                return config.STATUS_GOOD
+            if predicted == "SLOUCH":
+                return config.STATUS_SLOUCH
+            if predicted == "LEAN":
+                return config.STATUS_LEAN
+        except Exception as exc:
+            log.warning("Posture classifier prediction failed: %s", exc)
+        return None
+
     def analyze(self, kpts: Optional[np.ndarray]) -> PostureResult:
         """Tính góc và phân loại tư thế từ 17 keypoints của một người."""
         if kpts is None:
@@ -181,10 +292,14 @@ class PoseDetector:
                 t = abs(math.degrees(math.atan2(d[1], d[0])))
                 tilt = self._smooth("tilt", t if t <= 90 else 180 - t)
 
-        if esh < config.SLOUCH_ESH_MIN_DEG:
-            status = config.STATUS_SLOUCH
-        elif neck > config.NECK_FORWARD_MAX_DEG:
+        classified = self._classify_posture(kpts, best_side)
+        if neck > config.NECK_FORWARD_MAX_DEG and (
+                classified != config.STATUS_SLOUCH or trunk < config.TRUNK_LEAN_MAX_DEG):
             status = config.STATUS_HEAD_DOWN
+        elif classified is not None:
+            status = classified
+        elif esh < config.SLOUCH_ESH_MIN_DEG:
+            status = config.STATUS_SLOUCH
         elif trunk > config.TRUNK_LEAN_MAX_DEG or (
                 tilt is not None and tilt > config.SHOULDER_TILT_MAX_DEG):
             status = config.STATUS_LEAN

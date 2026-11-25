@@ -5,6 +5,8 @@ BASE_DIR = Path(__file__).resolve().parent
 
 # ----------------------------- Model ---------------------------------
 MODEL_PATH = BASE_DIR / "models" / "yolov8n-pose.onnx"
+POSTURE_MODEL_PATH = BASE_DIR / "models" / "posture_classifier.joblib"
+POSTURE_MODEL_CONF_THRESHOLD = 0.55
 MODEL_INPUT_SIZE = 640        # Chỉ dùng khi model có input shape động
 CONF_THRESHOLD = 0.50         # Ngưỡng tin cậy người
 NMS_IOU_THRESHOLD = 0.45

@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 
 WINDOW_SEC = 300          # posture_index = % thời gian đúng tư thế trong 5 phút gần nhất
 ABSENT_RESET_SEC = 60     # vắng mặt quá lâu thì tính lại thời gian ngồi liên tục
-SLOUCH_MIN_SEC = 3.0      # gù liên tục >= n giây mới tính 1 lần slouch_count (lọc nhiễu nhận diện)
+SLOUCH_MIN_SEC = 5.0      # gù liên tục >= n giây mới tính 1 lần slouch_count (lọc nhiễu nhận diện)
 
 
 def dashboard_url() -> str:

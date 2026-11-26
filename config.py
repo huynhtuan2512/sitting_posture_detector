@@ -48,7 +48,7 @@ LCD_I2C_ADDRESS = 0x27           # Thường là 0x27 hoặc 0x3F
 LCD_I2C_BUS = 1
 
 # ----------------------------- Âm thanh ------------------------------
-AUDIO_BAD_DELAY_SEC = 3.0        # sai tư thế liên tục >= n giây mới phát tiếng
+AUDIO_BAD_DELAY_SEC = 5.0        # sai tư thế liên tục >= n giây mới phát tiếng
 AUDIO_REPEAT_SEC = 30.0          # nhắc lại sau n giây nếu vẫn sai
 AUDIO_DEVICE = "plughw:CARD=sndrpihifiberry,DEV=0"  # MAX98357A (overlay hifiberry-dac); rỗng = mặc định hệ thống
 AUDIO_VOLUME = 0.8               # 0.0-1.0 (chỉ áp dụng với mpg123)
@@ -65,7 +65,7 @@ TB_SEND_INTERVAL_SEC = 5.0       # nhịp gửi định kỳ; đổi trạng th�
 
 # ----------------------------- Snapshot ------------------------------
 SNAPSHOT_DIR = BASE_DIR / "snapshots"
-SNAPSHOT_BAD_DELAY_SEC = 3.0     # sai tư thế liên tục >= n giây mới chụp
+SNAPSHOT_BAD_DELAY_SEC = 5.0     # sai tư thế liên tục >= n giây mới chụp
 SNAPSHOT_COOLDOWN_SEC = 30.0     # chụp lại sau n giây nếu vẫn giữ nguyên tư thế sai
 SNAPSHOT_MAX_KEEP = 50           # giữ tối đa n ảnh gần nhất trên Pi
 SNAPSHOT_TB_WIDTH = 480          # chiều rộng ảnh thu gọn gửi lên ThingsBoard

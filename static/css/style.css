@@ -69,14 +69,15 @@ svg { display: block; }
   max-width: 1240px; margin: 0 auto; padding: var(--space-4);
   display: grid; gap: 12px; align-items: start;
   grid-template-columns: minmax(0, 1fr) 320px;
-  grid-template-areas: "status status" "video side" "chart side";
+  grid-template-areas: "status status" "video side" "chart side" "snapshots snapshots";
 }
 .status { grid-area: status; }
 .video { grid-area: video; }
 .side { grid-area: side; display: grid; gap: 12px; }
 .chart { grid-area: chart; }
+.snapshots { grid-area: snapshots; }
 @media (max-width: 920px) {
-  .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "status" "video" "side" "chart"; }
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "status" "video" "side" "chart" "snapshots"; }
 }
 
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
@@ -163,6 +164,44 @@ svg { display: block; }
 .legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-muted); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .chart__canvas { display: block; width: calc(100% - 24px); height: 200px; margin: 12px 12px 8px; }
+
+/* ---------- ảnh chụp sai tư thế ---------- */
+.snap-head__title { display: inline-flex; align-items: center; gap: 8px; }
+.snap-body { padding: var(--space-4); }
+.snap-empty { text-align: center; padding: var(--space-3) 0; }
+.snap-grid {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.snap-card {
+  border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden;
+  background: var(--surface-2); cursor: pointer; text-align: left; padding: 0; color: inherit; font: inherit;
+  transition: border-color .15s;
+}
+.snap-card:hover { border-color: var(--sb-tomato); }
+.snap-card__img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--sb-canvas-night); }
+.snap-card__info { padding: 8px 10px; display: grid; gap: 4px; }
+.snap-card__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.snap-badge {
+  font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em;
+  padding: 3px 6px; border-radius: 4px; background: var(--bad-bg); color: var(--bad-fg);
+}
+
+/* ---------- modal phóng to ảnh ---------- */
+.modal[hidden] { display: none; }
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--space-4); }
+.modal__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .72); }
+.modal__box {
+  position: relative; z-index: 1; width: min(760px, 100%);
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden;
+}
+.modal__head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: 10px var(--space-4); border-bottom: 1px solid var(--border);
+}
+.modal__head > div { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.modal__img { display: block; width: 100%; max-height: 75vh; object-fit: contain; background: var(--sb-canvas-night); }
+.modal__meta { padding: 10px var(--space-4); border-top: 1px solid var(--border); }
 
 /* ---------- chân trang ---------- */
 .footer { max-width: 1240px; margin: 0 auto; padding: 0 var(--space-4) var(--space-5); }

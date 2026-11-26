@@ -62,3 +62,11 @@ JPEG_QUALITY = 70
 # Host + token đặt trong .env (xem .env.example); chưa có token thì tự tắt.
 STATUS_STALE_SEC = 5.0          # trạng thái cũ hơn n giây (camera/AI treo) -> ngừng gửi lên TB/MQTT
 TB_SEND_INTERVAL_SEC = 5.0       # nhịp gửi định kỳ; đổi trạng thái thì gửi ngay
+
+# ----------------------------- Snapshot ------------------------------
+SNAPSHOT_DIR = BASE_DIR / "snapshots"
+SNAPSHOT_BAD_DELAY_SEC = 3.0     # sai tư thế liên tục >= n giây mới chụp
+SNAPSHOT_COOLDOWN_SEC = 30.0     # chụp lại sau n giây nếu vẫn giữ nguyên tư thế sai
+SNAPSHOT_MAX_KEEP = 50           # giữ tối đa n ảnh gần nhất trên Pi
+SNAPSHOT_TB_WIDTH = 480          # chiều rộng ảnh thu gọn gửi lên ThingsBoard
+SNAPSHOT_TB_JPEG_QUALITY = 60    # chất lượng JPEG gửi lên ThingsBoard (~15-25 KB)

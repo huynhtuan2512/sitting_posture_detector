@@ -74,6 +74,10 @@
       "units.deg": "°",
       "units.fps": "khung/giây",
       "units.ms": "ms",
+      "snap.title": "Ảnh chụp sai tư thế",
+      "snap.empty": "Chưa có ảnh chụp sai tư thế nào.",
+      "snap.clear": "Xóa tất cả",
+      "snap.close": "Đóng",
       "footer.note": "Các ngưỡng góc được chỉnh trong config.py. Nhãn trên video luôn là tiếng Anh."
     },
     en: {
@@ -148,6 +152,10 @@
       "units.deg": "°",
       "units.fps": "fps",
       "units.ms": "ms",
+      "snap.title": "Bad posture snapshots",
+      "snap.empty": "No bad posture snapshots captured yet.",
+      "snap.clear": "Clear all",
+      "snap.close": "Close",
       "footer.note": "Angle thresholds are set in config.py. Labels on the video are always in English."
     }
   };

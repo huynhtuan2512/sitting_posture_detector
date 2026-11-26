@@ -1,7 +1,8 @@
 """GlobalState: trạng thái dùng chung giữa các thread (thread-safe)."""
+from collections import deque
 import threading
 import time
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class _LatestSlot:
@@ -37,6 +38,7 @@ class GlobalState:
         self._raw = _LatestSlot()    # frame BGR mới nhất từ camera
         self._jpeg = _LatestSlot()   # frame đã vẽ overlay, mã hóa JPEG
         self._overlay = _LatestSlot()
+        self._tb_snapshots: deque = deque(maxlen=20)
         self._lock = threading.Lock()
         self._status: Dict[str, Any] = {
             "status": "NO_PERSON",
@@ -51,6 +53,7 @@ class GlobalState:
             "fps": 0.0,
             "inference_ms": 0.0,
             "led": {"green": False, "red": False},
+            "snapshot_seq": 0,
             "timestamp": time.time(),
         }
 
@@ -84,3 +87,19 @@ class GlobalState:
             snap = dict(self._status)
             snap["led"] = dict(self._status["led"])
             return snap
+
+    # --- snapshots ---
+    def bump_snapshot_seq(self) -> int:
+        with self._lock:
+            self._status["snapshot_seq"] = int(self._status.get("snapshot_seq", 0)) + 1
+            return self._status["snapshot_seq"]
+
+    def enqueue_tb_snapshot(self, snap: Dict[str, Any]) -> None:
+        with self._lock:
+            self._tb_snapshots.append(snap)
+
+    def pop_tb_snapshots(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            items = list(self._tb_snapshots)
+            self._tb_snapshots.clear()
+            return items

@@ -25,6 +25,7 @@
   let conn = "connecting";  // connecting | live | stale | offline
   let last = null;          // bản /api/status gần nhất
   let lastTs = null, lastTsChangeAt = 0, lastWall = null;
+  let lastSnapSeq = null;
   const chart = new PostureChart($("chart"), HISTORY_MS);
 
   // ---- định dạng ----
@@ -84,6 +85,10 @@
       conn = now - lastTsChangeAt > STALE_MS ? "stale" : "live";
       last = s;
       if (conn === "live") chart.push({ t: now, esh: s.esh_angle, neck: s.neck_angle, trunk: s.trunk_angle });
+      if (typeof s.snapshot_seq === "number" && s.snapshot_seq !== lastSnapSeq) {
+        lastSnapSeq = s.snapshot_seq;
+        loadSnapshots();
+      }
     } catch (e) {
       conn = "offline";
     } finally {
@@ -159,12 +164,85 @@
     return { update, refreshText() { syncButton(); say(msgKey); } };
   })();
 
+  // ---- ảnh chụp sai tư thế ----
+  let snapshotsList = [];
+  function formatSnapAngles(item) {
+    return "ESH " + fmtAngle(item.esh_angle) + " · " + fmtAngle(item.neck_angle) + " · " + fmtAngle(item.trunk_angle);
+  }
+  function openSnapModal(item) {
+    $("snap-modal-badge").textContent = statusText("status.", item.status);
+    $("snap-modal-title").textContent = item.captured_at || "";
+    $("snap-modal-img").src = item.url;
+    $("snap-modal-img").alt = item.status + " " + (item.captured_at || "");
+    $("snap-modal-meta").textContent = formatSnapAngles(item);
+    $("snap-modal").hidden = false;
+  }
+  function closeSnapModal() { $("snap-modal").hidden = true; }
+  function renderSnapshots() {
+    const grid = $("snap-grid"), empty = $("snap-empty"), clearBtn = $("snap-clear");
+    setText("snap-count", String(snapshotsList.length));
+    empty.hidden = snapshotsList.length > 0;
+    clearBtn.hidden = snapshotsList.length === 0;
+    grid.textContent = "";
+    snapshotsList.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "snap-card";
+      btn.addEventListener("click", () => openSnapModal(item));
+
+      const pic = document.createElement("img");
+      pic.className = "snap-card__img";
+      pic.src = item.url;
+      pic.loading = "lazy";
+      pic.alt = item.status + " " + (item.captured_at || "");
+
+      const info = document.createElement("div");
+      info.className = "snap-card__info";
+      const top = document.createElement("div");
+      top.className = "snap-card__top";
+      const badge = document.createElement("span");
+      badge.className = "snap-badge";
+      badge.textContent = statusText("status.", item.status);
+      const timeEl = document.createElement("span");
+      timeEl.className = "mono small muted";
+      timeEl.textContent = (item.captured_at || "").slice(11);
+      top.append(badge, timeEl);
+
+      const meta = document.createElement("div");
+      meta.className = "mono small muted";
+      meta.textContent = formatSnapAngles(item);
+
+      info.append(top, meta);
+      btn.append(pic, info);
+      grid.appendChild(btn);
+    });
+  }
+  async function loadSnapshots() {
+    try {
+      const r = await fetch("/api/snapshots", { cache: "no-store" });
+      if (!r.ok) return;
+      const data = await r.json();
+      snapshotsList = Array.isArray(data.snapshots) ? data.snapshots : [];
+      renderSnapshots();
+    } catch (e) { /* bỏ qua khi offline */ }
+  }
+  $("snap-clear").addEventListener("click", async () => {
+    try {
+      await fetch("/api/snapshots", { method: "DELETE" });
+      snapshotsList = [];
+      renderSnapshots();
+    } catch (e) { /* bỏ qua */ }
+  });
+  $("snap-modal-close").addEventListener("click", closeSnapModal);
+  $("snap-modal-backdrop").addEventListener("click", closeSnapModal);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("snap-modal").hidden) closeSnapModal(); });
+
   // ---- ngôn ngữ ----
   function syncLangButtons() {
     document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === I18n.lang)));
   }
   document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => I18n.set(b.dataset.lang)));
-  I18n.onChange(() => { syncLangButtons(); reminder.refreshText(); render(); chart.schedule(); });
+  I18n.onChange(() => { syncLangButtons(); reminder.refreshText(); render(); renderSnapshots(); chart.schedule(); });
 
   // ---- giao diện sáng/tối ----
   const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -185,5 +263,6 @@
   render();
   chart.schedule();
   connectVideo();
+  loadSnapshots();
   poll();
 })();

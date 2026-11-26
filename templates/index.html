@@ -140,7 +140,36 @@
     </header>
     <canvas id="chart" class="chart__canvas" role="img" data-i18n-aria="chart.aria"></canvas>
   </section>
+
+  <section class="panel snapshots" aria-labelledby="snap-h">
+    <header class="panel__head">
+      <div class="snap-head__title">
+        <h2 class="caption" id="snap-h" data-i18n="snap.title">Ảnh chụp sai tư thế</h2>
+        <span class="mono muted small" id="snap-count">0</span>
+      </div>
+      <button type="button" class="ctl" id="snap-clear" data-i18n="snap.clear" hidden>Xóa tất cả</button>
+    </header>
+    <div class="snap-body">
+      <p class="muted small snap-empty" id="snap-empty" data-i18n="snap.empty">Chưa có ảnh chụp sai tư thế nào.</p>
+      <div class="snap-grid" id="snap-grid"></div>
+    </div>
+  </section>
 </main>
+
+<div class="modal" id="snap-modal" hidden role="dialog" aria-modal="true" aria-labelledby="snap-modal-title">
+  <div class="modal__backdrop" id="snap-modal-backdrop"></div>
+  <div class="modal__box">
+    <header class="modal__head">
+      <div>
+        <span class="snap-badge" id="snap-modal-badge"></span>
+        <span class="mono small muted" id="snap-modal-title"></span>
+      </div>
+      <button type="button" class="ctl" id="snap-modal-close" data-i18n="snap.close">Đóng</button>
+    </header>
+    <img class="modal__img" id="snap-modal-img" alt="">
+    <p class="mono small muted modal__meta" id="snap-modal-meta"></p>
+  </div>
+</div>
 
 <footer class="footer"><p class="muted small" data-i18n="footer.note"></p></footer>
 

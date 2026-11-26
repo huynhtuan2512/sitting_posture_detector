@@ -126,12 +126,12 @@ class ThingsBoardClient:
     def enabled(self) -> bool:
         return bool(self.token)
 
-    def _post(self, path: str, payload: dict) -> bool:
+    def _post(self, path: str, payload: dict, timeout: float = 5.0) -> bool:
         req = urllib.request.Request(
             f"https://{self.host}/api/v1/{self.token}/{path}",
             data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=5) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.status == 200
         except Exception as e:  # noqa: BLE001
             log.warning("Gửi ThingsBoard (%s) lỗi: %s", path, e)
@@ -158,3 +158,18 @@ class ThingsBoardClient:
         if not (self.enabled and self.camera_url):
             return False
         return self._post("attributes", {"camera_url": self.camera_url})
+
+    def send_snapshot(self, snap: dict) -> bool:
+        """Gửi ảnh chụp sai tư thế (Base64 Data URL) lên telemetry của ThingsBoard."""
+        if not self.enabled or not snap.get("tb_image"):
+            return False
+        payload = {
+            "snapshot_image": snap["tb_image"],
+            "snapshot_status": snap.get("status"),
+            "snapshot_time": snap.get("captured_at"),
+            "snapshot_esh": snap.get("esh_angle"),
+            "snapshot_neck": snap.get("neck_angle"),
+            "snapshot_trunk": snap.get("trunk_angle"),
+        }
+        clean = {k: v for k, v in payload.items() if v is not None}
+        return self._post("telemetry", clean, timeout=10.0)

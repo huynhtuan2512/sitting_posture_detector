@@ -11,13 +11,19 @@ from alert import AlertManager
 from camera import Camera, capture_loop
 from detector import PoseDetector
 from display import draw_overlay
+from snapshot_store import SnapshotManager
 from state import GlobalState
 from web import WebServer
 
 log = logging.getLogger("main")
 
 
-def inference_loop(state: GlobalState, detector: PoseDetector, alert: AlertManager) -> None:
+def inference_loop(
+    state: GlobalState,
+    detector: PoseDetector,
+    alert: AlertManager,
+    snapshots: SnapshotManager,
+) -> None:
     min_interval = 1.0 / config.INFERENCE_MAX_FPS
     seq, fps, last_done = 0, 0.0, time.monotonic()
     try:
@@ -40,6 +46,13 @@ def inference_loop(state: GlobalState, detector: PoseDetector, alert: AlertManag
             last_done = now
 
             state.set_overlay((persons, posture, alert_state, fps))
+
+            if snapshots.should_capture(posture.status, alert_state.bad_seconds):
+                snap_frame = draw_overlay(frame.copy(), persons, posture, alert_state, fps)
+                snap = snapshots.save(snap_frame, posture, bad_seconds=alert_state.bad_seconds)
+                if snap is not None:
+                    state.bump_snapshot_seq()
+                    state.enqueue_tb_snapshot(snap)
 
             state.update_status(
                 status=posture.status, alert=alert_state.is_alert,
@@ -106,6 +119,8 @@ def thingsboard_loop(state: GlobalState) -> None:
         if key != last_key or now - last_sent >= config.TB_SEND_INTERVAL_SEC:
             tb.send(s)
             last_key, last_sent = key, now
+        for snap in state.pop_tb_snapshots():
+            tb.send_snapshot(snap)
     tb.send_offline()  # app dừng sạch -> dashboard hiện OFFLINE thay vì trạng thái cuối
 
 
@@ -156,8 +171,9 @@ def main() -> None:
     state = GlobalState()
     detector = PoseDetector()
     alert = AlertManager()
+    snapshots = SnapshotManager()
     camera = Camera()
-    web = WebServer(state)
+    web = WebServer(state, snapshots=snapshots)
 
     def _handle_stop(signum, _frame):
         log.info("Nhận tín hiệu %s, đang dừng...", signal.Signals(signum).name)
@@ -170,7 +186,7 @@ def main() -> None:
         camera.start()
         threads = [
             threading.Thread(target=capture_loop, args=(camera, state), name="camera", daemon=True),
-            threading.Thread(target=inference_loop, args=(state, detector, alert),
+            threading.Thread(target=inference_loop, args=(state, detector, alert, snapshots),
                              name="inference", daemon=True),
             threading.Thread(target=stream_loop, args=(state,), name="stream", daemon=True),
             threading.Thread(target=thingsboard_loop, args=(state,), name="thingsboard", daemon=True),

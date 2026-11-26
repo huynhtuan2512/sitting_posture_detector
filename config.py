@@ -51,7 +51,7 @@ LCD_I2C_BUS = 1
 AUDIO_BAD_DELAY_SEC = 5.0        # sai tư thế liên tục >= n giây mới phát tiếng
 AUDIO_REPEAT_SEC = 30.0          # nhắc lại sau n giây nếu vẫn sai
 AUDIO_DEVICE = "plughw:CARD=sndrpihifiberry,DEV=0"  # MAX98357A (overlay hifiberry-dac); rỗng = mặc định hệ thống
-AUDIO_VOLUME = 0.8               # 0.0-1.0 (chỉ áp dụng với mpg123)
+AUDIO_VOLUME = 1.0               # 0.0-1.0 (âm lượng phần mềm; >1.0 không áp dụng)
 
 # ----------------------------- Web -----------------------------------
 WEB_HOST = "0.0.0.0"

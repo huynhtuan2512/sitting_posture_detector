@@ -11,6 +11,7 @@ MODEL_INPUT_SIZE = 640        # Chỉ dùng khi model có input shape động
 CONF_THRESHOLD = 0.50         # Ngưỡng tin cậy người
 NMS_IOU_THRESHOLD = 0.45
 KPT_CONF_THRESHOLD = 0.40     # Ngưỡng tin cậy từng keypoint
+MAX_PERSONS = 6               # Số người tối đa theo dõi cùng lúc (0 = không giới hạn)
 ORT_NUM_THREADS = 4           # Pi 4/5 có 4 nhân
 ORT_PROVIDERS = ["CPUExecutionProvider"]
 

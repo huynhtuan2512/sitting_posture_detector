@@ -32,6 +32,7 @@ class Person:
     box: Tuple[float, float, float, float]  # x1, y1, x2, y2 (toạ độ ảnh gốc)
     score: float
     keypoints: np.ndarray                   # (17, 3): x, y, conf
+    track_id: int = 1
 
 
 @dataclass
@@ -43,6 +44,19 @@ class PostureResult:
     esh_angle: Optional[float] = None       # góc Tai-Vai-Hông tại vai
     shoulder_tilt: Optional[float] = None   # độ lệch đường vai so với ngang (nhìn chính diện)
     landmarks: Optional[Dict[str, Tuple[float, float]]] = None  # ear/shoulder/hip để vẽ
+    track_id: int = 1
+
+
+def _box_iou(a: Tuple[float, float, float, float],
+             b: Tuple[float, float, float, float]) -> float:
+    ix1, iy1 = max(a[0], b[0]), max(a[1], b[1])
+    ix2, iy2 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+    if inter <= 0.0:
+        return 0.0
+    area_a = max(0.0, a[2] - a[0]) * max(0.0, a[3] - a[1])
+    area_b = max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+    return inter / max(area_a + area_b - inter, 1e-6)
 
 
 # ------------------------------ Hình học ------------------------------
@@ -81,6 +95,10 @@ class PoseDetector:
         self.input_h = h if isinstance(h, int) else config.MODEL_INPUT_SIZE
         self.input_w = w if isinstance(w, int) else config.MODEL_INPUT_SIZE
         self._ema: Dict[str, float] = {}
+        self._ema_by_id: Dict[int, Dict[str, float]] = {}
+        self._tracks: Dict[int, Tuple[Tuple[float, float, float, float], int]] = {}
+        self._next_track_id = 1
+        self._frame_idx = 0
         self.posture_classifier = None
         classifier_path = config.POSTURE_MODEL_PATH
         if classifier_path.exists():
@@ -144,6 +162,8 @@ class PoseDetector:
             people.append(Person((x1, y1, x2, y2), float(pred[i, 4]), kpts))
         # Người có box lớn nhất (gần camera nhất) đứng đầu
         people.sort(key=lambda p: (p.box[2] - p.box[0]) * (p.box[3] - p.box[1]), reverse=True)
+        if config.MAX_PERSONS > 0:
+            people = people[:config.MAX_PERSONS]
         return people
 
     def detect(self, frame_bgr: np.ndarray) -> List[Person]:
@@ -152,11 +172,45 @@ class PoseDetector:
         return self.postprocess(output, ratio, pad, frame_bgr.shape[:2])
 
     # ------------------------- Tư thế -----------------------------------
-    def _smooth(self, key: str, value: float) -> float:
-        prev = self._ema.get(key)
+    def _smooth(self, key: str, value: float, track_id: Optional[int] = None) -> float:
+        store = self._ema if track_id is None else self._ema_by_id.setdefault(track_id, {})
+        prev = store.get(key)
         a = config.ANGLE_EMA_ALPHA
-        self._ema[key] = value if prev is None else a * value + (1 - a) * prev
-        return self._ema[key]
+        store[key] = value if prev is None else a * value + (1 - a) * prev
+        return store[key]
+
+    def _assign_tracks(self, persons: List[Person]) -> None:
+        """Gán track_id ổn định theo IoU bounding box giữa các frame."""
+        self._frame_idx += 1
+        if not persons:
+            # Xóa dần track cũ nếu không còn ai quá lâu
+            stale = [tid for tid, (_, last) in self._tracks.items() if self._frame_idx - last > 30]
+            for tid in stale:
+                self._tracks.pop(tid, None)
+                self._ema_by_id.pop(tid, None)
+            return
+
+        used_tracks = set()
+        for person in persons:
+            best_tid, best_iou = None, 0.25
+            for tid, (prev_box, _) in self._tracks.items():
+                if tid in used_tracks:
+                    continue
+                iou = _box_iou(person.box, prev_box)
+                if iou > best_iou:
+                    best_iou, best_tid = iou, tid
+            if best_tid is None:
+                best_tid = self._next_track_id
+                self._next_track_id += 1
+            person.track_id = best_tid
+            used_tracks.add(best_tid)
+            self._tracks[best_tid] = (person.box, self._frame_idx)
+
+        # Dọn các track không còn xuất hiện sau 30 frame
+        stale = [tid for tid, (_, last) in self._tracks.items() if self._frame_idx - last > 30]
+        for tid in stale:
+            self._tracks.pop(tid, None)
+            self._ema_by_id.pop(tid, None)
 
     def _extract_sideview_features(
         self, kpts: np.ndarray, best_side: str
@@ -259,11 +313,15 @@ class PoseDetector:
             log.warning("Posture classifier prediction failed: %s", exc)
         return None
 
-    def analyze(self, kpts: Optional[np.ndarray]) -> PostureResult:
+    def analyze(self, kpts: Optional[np.ndarray], track_id: Optional[int] = None) -> PostureResult:
         """Tính góc và phân loại tư thế từ 17 keypoints của một người."""
+        tid = 1 if track_id is None else track_id
         if kpts is None:
-            self._ema.clear()
-            return PostureResult(status=config.STATUS_NO_PERSON)
+            if track_id is None:
+                self._ema.clear()
+            else:
+                self._ema_by_id.pop(track_id, None)
+            return PostureResult(status=config.STATUS_NO_PERSON, track_id=tid)
 
         thr = config.KPT_CONF_THRESHOLD
         sides = {"left": (L_EAR, L_SHOULDER, L_HIP), "right": (R_EAR, R_SHOULDER, R_HIP)}
@@ -273,15 +331,18 @@ class PoseDetector:
             if conf > best_conf:
                 best_side, best_conf = name, conf
         if best_side is None or best_conf < thr:
-            self._ema.clear()
-            return PostureResult(status=config.STATUS_UNKNOWN)
+            if track_id is None:
+                self._ema.clear()
+            else:
+                self._ema_by_id.pop(track_id, None)
+            return PostureResult(status=config.STATUS_UNKNOWN, track_id=tid)
 
         ear_i, sho_i, hip_i = sides[best_side]
         ear, sho, hip = (kpts[i, :2].astype(float) for i in (ear_i, sho_i, hip_i))
 
-        neck = self._smooth("neck", angle_from_vertical(sho, ear))
-        trunk = self._smooth("trunk", angle_from_vertical(hip, sho))
-        esh = self._smooth("esh", angle_at(sho, ear, hip))
+        neck = self._smooth("neck", angle_from_vertical(sho, ear), track_id)
+        trunk = self._smooth("trunk", angle_from_vertical(hip, sho), track_id)
+        esh = self._smooth("esh", angle_at(sho, ear, hip), track_id)
 
         # Độ nghiêng vai: chỉ tin cậy khi nhìn tương đối chính diện
         tilt = None
@@ -290,7 +351,7 @@ class PoseDetector:
             torso = float(np.linalg.norm(sho - hip))
             if torso > 1 and abs(d[0]) > 0.5 * torso:
                 t = abs(math.degrees(math.atan2(d[1], d[0])))
-                tilt = self._smooth("tilt", t if t <= 90 else 180 - t)
+                tilt = self._smooth("tilt", t if t <= 90 else 180 - t, track_id)
 
         classified = self._classify_posture(kpts, best_side)
         if neck > config.NECK_FORWARD_MAX_DEG and (
@@ -310,4 +371,12 @@ class PoseDetector:
             status=status, side=best_side, neck_angle=neck, trunk_angle=trunk,
             esh_angle=esh, shoulder_tilt=tilt,
             landmarks={"ear": tuple(ear), "shoulder": tuple(sho), "hip": tuple(hip)},
+            track_id=tid,
         )
+
+    def analyze_all(self, persons: List[Person]) -> List[PostureResult]:
+        """Gán track_id và phân tích tư thế cho tất cả mọi người trong khung hình."""
+        self._assign_tracks(persons)
+        if not persons:
+            return []
+        return [self.analyze(p.keypoints, track_id=p.track_id) for p in persons]

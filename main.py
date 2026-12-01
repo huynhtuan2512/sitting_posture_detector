@@ -9,7 +9,7 @@ import cv2
 import config
 from alert import AlertManager
 from camera import Camera, capture_loop
-from detector import PoseDetector
+from detector import PoseDetector, PostureResult
 from display import draw_overlay
 from snapshot_store import SnapshotManager
 from state import GlobalState
@@ -35,9 +35,20 @@ def inference_loop(
             t0 = time.monotonic()
 
             persons = detector.detect(frame)
-            posture = (detector.analyze(persons[0].keypoints) if persons
-                       else detector.analyze(None))
-            alert_state = alert.update(posture.status)
+            postures = detector.analyze_all(persons)
+
+            bad_postures = [p for p in postures if p.status in config.BAD_STATUSES]
+            good_postures = [p for p in postures if p.status == config.STATUS_GOOD]
+            if not postures:
+                primary = PostureResult(status=config.STATUS_NO_PERSON)
+            elif bad_postures:
+                primary = bad_postures[0]
+            elif good_postures:
+                primary = good_postures[0]
+            else:
+                primary = postures[0]
+
+            alert_state = alert.update(primary.status)
 
             infer_ms = (time.monotonic() - t0) * 1000
             now = time.monotonic()
@@ -45,20 +56,37 @@ def inference_loop(
             fps = inst_fps if fps == 0 else 0.9 * fps + 0.1 * inst_fps
             last_done = now
 
-            state.set_overlay((persons, posture, alert_state, fps))
+            state.set_overlay((persons, postures, alert_state, fps))
 
-            if snapshots.should_capture(posture.status, alert_state.bad_seconds):
-                snap_frame = draw_overlay(frame.copy(), persons, posture, alert_state, fps)
-                snap = snapshots.save(snap_frame, posture, bad_seconds=alert_state.bad_seconds)
+            if snapshots.should_capture(primary.status, alert_state.bad_seconds):
+                snap_frame = draw_overlay(frame.copy(), persons, postures, alert_state, fps)
+                snap = snapshots.save(snap_frame, primary, bad_seconds=alert_state.bad_seconds)
                 if snap is not None:
                     state.bump_snapshot_seq()
                     state.enqueue_tb_snapshot(snap)
 
+            people_payload = [
+                {
+                    "id": p.track_id,
+                    "status": p.status,
+                    "side": p.side,
+                    "neck_angle": p.neck_angle,
+                    "trunk_angle": p.trunk_angle,
+                    "esh_angle": p.esh_angle,
+                    "shoulder_tilt": p.shoulder_tilt,
+                }
+                for p in postures
+            ]
+
             state.update_status(
-                status=posture.status, alert=alert_state.is_alert,
-                person_detected=bool(persons), side=posture.side,
-                neck_angle=posture.neck_angle, trunk_angle=posture.trunk_angle,
-                esh_angle=posture.esh_angle, shoulder_tilt=posture.shoulder_tilt,
+                status=primary.status, alert=alert_state.is_alert,
+                person_detected=bool(persons),
+                person_count=len(persons),
+                bad_count=len(bad_postures),
+                people=people_payload,
+                side=primary.side,
+                neck_angle=primary.neck_angle, trunk_angle=primary.trunk_angle,
+                esh_angle=primary.esh_angle, shoulder_tilt=primary.shoulder_tilt,
                 bad_seconds=alert_state.bad_seconds, fps=fps, inference_ms=infer_ms,
                 led={"green": alert_state.green_on, "red": alert_state.red_on},
             )
@@ -84,8 +112,8 @@ def stream_loop(state: GlobalState) -> None:
 
             overlay = state.get_overlay()
             if overlay is not None:
-                persons, posture, alert_state, fps = overlay
-                frame = draw_overlay(frame.copy(), persons, posture, alert_state, fps)
+                persons, postures, alert_state, fps = overlay
+                frame = draw_overlay(frame.copy(), persons, postures, alert_state, fps)
 
             ok, buf = cv2.imencode(".jpg", frame, enc_params)
             if ok:

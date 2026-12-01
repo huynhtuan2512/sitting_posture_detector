@@ -58,6 +58,8 @@
     setText("m-trunk", live ? fmtAngle(last.trunk_angle) : "–");
     $("metrics").classList.toggle("is-dim", !live);
 
+    renderPeople(live ? (last.people || []) : [], live ? (last.bad_count || 0) : 0);
+
     setText("s-fps", live && typeof last.fps === "number" ? last.fps.toFixed(1) + " " + t("units.fps") : "–");
     setText("s-lat", live && typeof last.inference_ms === "number" ? Math.round(last.inference_ms) + " " + t("units.ms") : "–");
     const led = (live && last.led) || {};
@@ -68,6 +70,25 @@
   function setLed(id, on) {
     $(id).classList.toggle("is-on", on === true);
     setText(id + "-t", on == null ? "–" : t(on ? "system.on" : "system.off"));
+  }
+  function renderPeople(people, badCount) {
+    const countEl = $("people-count");
+    const listEl = $("people-list");
+    if (!countEl || !listEl) return;
+    const countText = people.length + (badCount > 0 ? " (" + badCount + " !)" : "");
+    if (countEl.textContent !== countText) countEl.textContent = countText;
+    if (!people.length) {
+      listEl.innerHTML = '<div class="row"><dt class="muted small">' + t("people.empty") + '</dt><dd class="row__val">–</dd></div>';
+      return;
+    }
+    listEl.innerHTML = people.map(p => {
+      const tone = TONE[p.status] || "idle";
+      const label = statusText("status.", p.status);
+      const angles = "ESH " + fmtAngle(p.esh_angle) + " · " + fmtAngle(p.neck_angle) + " · " + fmtAngle(p.trunk_angle);
+      return '<div class="row" data-tone="' + tone + '">'
+        + '<dt><span><strong>' + t("people.item") + ' #' + p.id + '</strong><small class="mono">' + angles + '</small></span></dt>'
+        + '<dd class="row__val"><span class="tag">' + label + '</span></dd></div>';
+    }).join("");
   }
 
   // ---- đọc dữ liệu ----

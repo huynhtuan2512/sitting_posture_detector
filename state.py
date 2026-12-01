@@ -44,6 +44,9 @@ class GlobalState:
             "status": "NO_PERSON",
             "alert": False,
             "person_detected": False,
+            "person_count": 0,
+            "bad_count": 0,
+            "people": [],
             "neck_angle": None,
             "trunk_angle": None,
             "esh_angle": None,
@@ -86,6 +89,7 @@ class GlobalState:
         with self._lock:
             snap = dict(self._status)
             snap["led"] = dict(self._status["led"])
+            snap["people"] = [dict(p) for p in self._status.get("people", [])]
             return snap
 
     # --- snapshots ---
